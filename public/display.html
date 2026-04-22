@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maison de la Roue · Table</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;0,6..96,900;1,6..96,700;1,6..96,900&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{ --bg:#06060a; --bg-2:#0e0a14; --ink:#f5ead0; --ink-dim:#a99e86; --gold:#d4af37; --gold-bright:#f0cc5a; }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Bodoni Moda",serif;overflow:hidden}
+body{ background: radial-gradient(1400px 700px at 50% -20%, rgba(212,175,55,.14), transparent 70%), radial-gradient(1000px 600px at 100% 120%, rgba(182,18,42,.18), transparent 70%), var(--bg); }
+
+.top{ position:absolute;top:0;left:0;right:0; padding:22px 40px; display:flex;justify-content:space-between;align-items:center; z-index:5; }
+.brand{ font-family:"Bodoni Moda",serif;font-weight:900;font-style:italic; font-size:34px;line-height:1;letter-spacing:.02em; background:linear-gradient(180deg,var(--gold-bright),var(--gold) 60%,#8a6e1c); -webkit-background-clip:text;background-clip:text;color:transparent; text-shadow:0 0 40px rgba(212,175,55,.2); }
+.brand small{display:block;font-family:"JetBrains Mono",monospace;font-style:normal;font-weight:600;font-size:11px;letter-spacing:.4em;color:var(--ink-dim);margin-top:4px}
+
+.timer-box { font-family: "JetBrains Mono", monospace; font-size: 28px; font-weight: 800; color: var(--gold-bright); text-shadow: 0 0 15px rgba(240,204,90,0.5); padding: 8px 24px; background: rgba(0,0,0,0.4); border: 1px solid var(--gold); border-radius: 8px; }
+.timer-box.urgent { color: #ff6170; border-color: #ff6170; animation: pulse 1s infinite; text-shadow: 0 0 15px rgba(255,97,112,0.5); }
+@keyframes pulse { 50% { opacity: 0.5; } }
+
+.stage{ position:absolute;inset:0; display:grid; grid-template-columns: 1fr 340px; grid-template-rows:1fr; padding-top:80px; }
+.board{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; width:100%;height:100%;min-height:0; }
+.side{ padding:20px 30px 30px 0;overflow:hidden;display:flex;flex-direction:column;gap:14px;min-width:0; z-index:100; }
+
+/* Wheel & Ball Layout */
+.wheel-wrap{ position:relative; width:min(60vmin, 450px); height:min(60vmin, 450px); aspect-ratio:1/1; display:flex;align-items:center;justify-content:center; margin:auto; z-index: 10; transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+.wheel-outer{ position:absolute;inset:0;border-radius:50%; background: conic-gradient(from -90deg, #3a2810, #7a5825, #d4af37, #f0cc5a, #d4af37, #7a5825, #3a2810, #7a5825, #d4af37, #f0cc5a, #d4af37, #7a5825, #3a2810); box-shadow: 0 0 0 2px rgba(0,0,0,.6), 0 20px 60px rgba(0,0,0,.7), 0 0 120px rgba(212,175,55,.18); }
+.wheel-inner-bg{ position:absolute;inset:12px;border-radius:50%; background:#0b0708; box-shadow:inset 0 0 50px rgba(0,0,0,.8); }
+
+#wheel-canvas{ position:absolute;inset:16px; width:calc(100% - 32px); height:calc(100% - 32px); border-radius:50%; transform-origin:center; filter:drop-shadow(0 10px 30px rgba(0,0,0,.5)); }
+.ball-track { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; z-index: 5; transform: rotate(0deg); }
+.ball { position: absolute; top: 28px; left: calc(50% - 8px); width: 15px; height: 15px; background: radial-gradient(circle at 30% 30%, #ffffff, #dcdcdc, #888888); border-radius: 50%; box-shadow: 0 4px 8px rgba(0,0,0,0.8), inset -2px -2px 4px rgba(0,0,0,0.4); }
+
+.wheel-hub{ position:absolute;width:20%;aspect-ratio:1/1;border-radius:50%; background:radial-gradient(circle at 35% 30%, #f0cc5a, #8a6e1c 60%, #3a2810); box-shadow:0 8px 20px rgba(0,0,0,.6), inset 0 -4px 10px rgba(0,0,0,.4); display:flex;align-items:center;justify-content:center; font-family:"Bodoni Moda",serif;font-weight:900;font-style:italic;font-size:22px;color:#2a1f06; z-index:3; }
+.pointer{ position:absolute;top:-10px;left:50%;transform:translateX(-50%); width:0;height:0; border-left:14px solid transparent;border-right:14px solid transparent; border-top:26px solid var(--gold-bright); filter:drop-shadow(0 3px 6px rgba(0,0,0,.6)); z-index:10; }
+
+.stage.payout .wheel-wrap { transform: translateY(-15%) scale(0.85); opacity:0.8; }
+
+/* Giant Result Overlay */
+.result-overlay{ position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) scale(.8); opacity:0;pointer-events:none;transition:all .5s cubic-bezier(.2,.9,.3,1.3); text-align:center;z-index:200; }
+.result-overlay.show{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
+.result-big{ width:150px;height:150px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-family:"Bodoni Moda",serif;font-style:italic;font-weight:900;font-size:70px;color:#fff; box-shadow:0 0 0 8px rgba(0,0,0,0.8), 0 0 80px rgba(212,175,55,.6), 0 30px 60px rgba(0,0,0,.9); margin:0 auto 15px; }
+.result-big.red{background:radial-gradient(circle at 30% 30%,#ef3a58,#8a0c1f)}
+.result-big.black{background:radial-gradient(circle at 30% 30%,#403848,#0b080d)}
+.result-big.green{background:radial-gradient(circle at 30% 30%,#2fbd7a,#053d21)}
+.result-label{ font-family:"JetBrains Mono",monospace;font-weight:800;font-size:13px;letter-spacing:.5em;text-transform:uppercase;color:var(--ink); padding:8px 20px;background:rgba(0,0,0,.9);border:1px solid rgba(212,175,55,.6);border-radius:4px;display:inline-block; box-shadow:0 10px 20px rgba(0,0,0,0.8); }
+
+/* The Giant Pop-Up Table */
+.table-container { position: absolute; bottom: 40px; opacity: 0; transform: translateY(100px) scale(0.7); transform-origin: bottom center; transition: all 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; z-index: 150; max-width: 95vw; }
+.stage.payout .table-container { transform: translateY(0) scale(1.2); opacity: 1; background: rgba(14, 10, 20, 0.98); padding: 25px; border-radius: 16px; box-shadow: 0 40px 100px rgba(0,0,0,1), 0 0 0 2px rgba(212,175,55,0.4); }
+.t-grid { display: grid; grid-template-columns: 45px repeat(12, 45px) 45px; grid-template-rows: repeat(5, 40px); gap: 3px; }
+.t-cell { display: flex; align-items: center; justify-content: center; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 16px; color: #fff; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); transition: all 0.4s; }
+.t-cell.red { background: #b6122a; } .t-cell.black { background: #1a1420; } .t-cell.green { background: #0e6b3a; }
+.t-outside { font-family: "Bodoni Moda", serif; font-style: italic; font-size: 14px; font-weight: 700; color: var(--gold); }
+.t-cell.winner { box-shadow: 0 0 25px var(--gold-bright), inset 0 0 10px rgba(255,255,255,0.8); border: 2px solid var(--gold-bright); transform: scale(1.15); z-index: 10; position: relative; color: var(--gold-bright); text-shadow: 0 0 10px #000; }
+
+/* Panels & Players */
+.panel{ background:linear-gradient(180deg,rgba(255,255,255,.02),rgba(0,0,0,.3)), var(--bg-2); border:1px solid rgba(212,175,55,.25); border-radius:12px; padding:16px 18px; box-shadow:0 20px 40px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04); }
+h3.section{ font-family:"JetBrains Mono",monospace;font-size:10px;font-weight:800;letter-spacing:.4em;text-transform:uppercase; color:var(--gold);margin-bottom:10px; }
+.players-list{display:flex;flex-direction:column;gap:10px;max-height:240px;overflow:auto}
+.player-row{ display:flex;align-items:center;gap:12px; padding:8px 10px;border-radius:8px; background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.04); position:relative;overflow:hidden; }
+.player-row.leader{border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.06)}
+.player-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: "JetBrains Mono"; font-weight: 900; font-size: 16px; color: #000; background-size: cover; background-position: center; background-repeat: no-repeat; box-shadow: inset 0 -3px 8px rgba(0,0,0,0.3), 0 0 0 2px rgba(255,255,255,0.1); }
+.player-name{flex:1;font-family:"Bodoni Moda",serif;font-style:italic;font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-chips{display:flex;align-items:center;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:15px;color:var(--gold-bright)}
+.player-delta { font-size: 14px; margin-left: 10px; font-weight: 800; animation: popIn 0.6s cubic-bezier(.17,.89,.32,1.49) forwards; }
+.player-delta.win { color: #8ef0b5; } .player-delta.lose { color: #ff6170; }
+@keyframes popIn { 0% { transform: scale(0.5) translateY(10px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+
+.history-row{display:flex;gap:6px;flex-wrap:wrap}
+.hist-num{ width:30px;height:30px;border-radius:6px; display:flex;align-items:center;justify-content:center; font-family:"JetBrains Mono",monospace;font-weight:800;font-size:12px;color:#fff; box-shadow:inset 0 -3px 8px rgba(0,0,0,.4); }
+.hist-num.red{background:#b6122a} .hist-num.black{background:#1a1420;border:1px solid #3a2f45} .hist-num.green{background:#0e6b3a}
+
+.connect-panel{ padding:14px 16px;background:rgba(212,175,55,.06);border:1px solid rgba(212,175,55,.3);border-radius:12px;text-align:center; }
+.connect-url{font-family:"JetBrains Mono",monospace;font-weight:800;font-size:16px;color:var(--ink);word-break:break-all}
+.connect-hint{font-family:"Bodoni Moda",serif;font-style:italic;font-size:12px;color:var(--ink-dim);margin-top:6px}
+
+.stage.spinning .side{opacity:.5;filter:blur(1px);transition:all .4s}
+
+/* Pluie de Jetons */
+.jackpot-coin { position: fixed; top: -50px; width: 28px; height: 28px; background: radial-gradient(circle at 30% 30%, #f0cc5a, #d4af37, #8a6e1c); border-radius: 50%; box-shadow: 0 4px 8px rgba(0,0,0,0.8), inset 0 0 4px #fff; z-index: 9999; pointer-events: none; animation: fall linear forwards; display:flex; align-items:center; justify-content:center; color:#5c4509; font-size:12px; font-weight:bold; font-family:"Bodoni Moda",serif; }
+.jackpot-coin::after{ content:"M·R"; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">Maison de la Roue<small>Soirée Casino · Table № 1</small></div>
+  <div class="timer-box" id="main-timer">00:45</div>
+</div>
+
+<div class="stage" id="stage">
+  <div class="board">
+    
+    <div class="wheel-wrap" id="wheel-wrap">
+      <div class="wheel-outer"></div>
+      <div class="wheel-inner-bg"></div>
+      <div class="pointer"></div>
+      <div class="ball-track" id="ball-track"><div class="ball" id="ball"></div></div>
+      <canvas id="wheel-canvas" width="600" height="600"></canvas>
+      <div class="wheel-hub">M·R</div>
+      <div class="result-overlay" id="result-overlay">
+        <div class="result-big" id="result-big">0</div>
+        <div class="result-label" id="result-label">TOUR TERMINÉ</div>
+      </div>
+    </div>
+
+    <div class="table-container" id="table-container"></div>
+
+  </div>
+
+  <aside class="side">
+    <div class="connect-panel" id="connect-panel">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--gold);margin-bottom:6px">◆ Rejoignez avec votre mobile</div>
+      <div class="connect-url" id="connect-url">http://[votre-ip]:3000</div>
+      <div class="connect-hint">Téléphone connecté au même WiFi</div>
+    </div>
+    
+    <div class="panel" style="flex:1;min-height:0;display:flex;flex-direction:column">
+      <h3 class="section">◆ Joueurs à la table</h3>
+      <div class="players-list" id="players-list"></div>
+    </div>
+    
+    <div class="panel">
+      <h3 class="section" style="margin-bottom:16px;">◆ Statistiques</h3>
+      <div style="display:flex; justify-content:space-between; gap:10px;">
+        <div style="flex:1;">
+          <div style="color:#ff6170; font-family:'JetBrains Mono'; font-size:10px; font-weight:800; letter-spacing:0.2em; margin-bottom:8px; text-align:center;">🔥 CHAUDS</div>
+          <div class="history-row" id="hot-nums" style="justify-content:center;"></div>
+        </div>
+        <div style="width:1px; background:var(--line);"></div>
+        <div style="flex:1;">
+          <div style="color:#4d8bff; font-family:'JetBrains Mono'; font-size:10px; font-weight:800; letter-spacing:0.2em; margin-bottom:8px; text-align:center;">❄️ FROIDS</div>
+          <div class="history-row" id="cold-nums" style="justify-content:center;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="section">◆ Historique</h3>
+      <div class="history-row" id="history"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const WHEEL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const RED_NUMBERS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const colorOf = n => n === 0 ? 'green' : RED_NUMBERS.has(n) ? 'red' : 'black';
+
+// Gère la table géante
+function buildDisplayTable() {
+  const container = document.getElementById('table-container');
+  let html = '<div class="t-grid"><div class="t-cell green" data-num="0" style="grid-row: 1 / span 3; grid-column: 1;">0</div>';
+  const rows = [ [3,6,9,12,15,18,21,24,27,30,33,36], [2,5,8,11,14,17,20,23,26,29,32,35], [1,4,7,10,13,16,19,22,25,28,31,34] ];
+  rows.forEach((row, r) => {
+    row.forEach((num, c) => { html += `<div class="t-cell ${num%2===0?'red':'black'}" data-num="${num}" style="grid-row: ${r+1}; grid-column: ${c+2};">${num}</div>`; });
+    html += `<div class="t-cell t-outside" data-type="col${3-r}" style="grid-row: ${r+1}; grid-column: 14; font-size:12px;">Col ${3-r}</div>`;
+  });
+  html += `<div class="t-cell t-outside" data-type="dozen1" style="grid-row: 4; grid-column: 2 / span 4;">1ère 12</div>
+           <div class="t-cell t-outside" data-type="dozen2" style="grid-row: 4; grid-column: 6 / span 4;">2ème 12</div>
+           <div class="t-cell t-outside" data-type="dozen3" style="grid-row: 4; grid-column: 10 / span 4;">3ème 12</div>
+           <div class="t-cell t-outside" data-type="low" style="grid-row: 5; grid-column: 2 / span 2;">1-18</div>
+           <div class="t-cell t-outside" data-type="even" style="grid-row: 5; grid-column: 4 / span 2;">Pair</div>
+           <div class="t-cell red" data-type="red" style="grid-row: 5; grid-column: 6 / span 2;">Rouge</div>
+           <div class="t-cell black" data-type="black" style="grid-row: 5; grid-column: 8 / span 2;">Noir</div>
+           <div class="t-cell t-outside" data-type="odd" style="grid-row: 5; grid-column: 10 / span 2;">Impair</div>
+           <div class="t-cell t-outside" data-type="high" style="grid-row: 5; grid-column: 12 / span 2;">19-36</div></div>`;
+  container.innerHTML = html;
+  
+  document.querySelectorAll('.t-cell[data-num]').forEach(el => {
+      const n = Number(el.dataset.num);
+      if(n!==0) el.className = `t-cell ${RED_NUMBERS.has(n)?'red':'black'}`;
+  });
+}
+buildDisplayTable();
+
+const canvas = document.getElementById('wheel-canvas'); const ctx = canvas.getContext('2d');
+function drawWheel(){
+  const w = canvas.width, h = canvas.height, cx = w/2, cy = h/2, r = w/2 - 4, SLOTS = WHEEL_ORDER.length, ANGLE = (Math.PI * 2) / SLOTS;
+  ctx.clearRect(0,0,w,h);
+  for (let i = 0; i < SLOTS; i++) {
+    const num = WHEEL_ORDER[i]; const c = num === 0 ? 'green' : RED_NUMBERS.has(num) ? 'red' : 'black';
+    const a0 = -Math.PI/2 + i * ANGLE - ANGLE/2, a1 = a0 + ANGLE;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,a0,a1); ctx.closePath();
+    ctx.fillStyle = c === 'red' ? '#b6122a' : c === 'black' ? '#1a1420' : '#0e6b3a'; ctx.fill();
+    ctx.strokeStyle = 'rgba(212,175,55,.55)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(i * ANGLE); 
+    ctx.fillStyle = '#f5ead0'; ctx.font = 'bold 26px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(num), 0, -r + 34); ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.strokeStyle = 'rgba(212,175,55,.8)'; ctx.lineWidth = 4; ctx.stroke();
+}
+drawWheel();
+
+// ==========================================
+// MOTEUR PHYSIQUE JS (BILLE RÉALISTE)
+// ==========================================
+let cumulativeWheelRot = 0, cumulativeBallRot = 0, animId = null;
+
+function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+
+function spinTo(winningNumber){
+  cancelAnimationFrame(animId); // Stop any existing animation
+  
+  const idx = WHEEL_ORDER.indexOf(winningNumber);
+  const slotAngle = 360 / WHEEL_ORDER.length;
+  
+  // 1. La roue s'arrête à un angle totalement aléatoire à chaque fois
+  const randomOffset = Math.random() * 360; 
+  const wheelTurns = 3; 
+  
+  const wStart = cumulativeWheelRot;
+  const wEnd = Math.ceil(wStart / 360) * 360 + randomOffset + (wheelTurns * 360);
+  cumulativeWheelRot = wEnd;
+
+  // 2. On calcule où se trouve la case gagnante par rapport à la roue finale
+  const viewportAngle = (wEnd + idx * slotAngle) % 360;
+
+  const ballTurns = 6;
+  const bStart = cumulativeBallRot;
+  let bEnd = Math.floor(bStart / 360) * 360 - (ballTurns * 360) + viewportAngle;
+  if (bEnd > bStart) bEnd -= 360;
+  cumulativeBallRot = bEnd;
+
+  const duration = 6500; // Doit matcher le timeout du serveur
+  let startTime = null;
+
+  const canvasEl = document.getElementById('wheel-canvas');
+  const ballTrack = document.getElementById('ball-track');
+  const ball = document.getElementById('ball');
+
+  function loop(time) {
+      if (!startTime) startTime = time;
+      let t = (time - startTime) / duration;
+      if (t > 1) t = 1;
+
+      const e = easeOutCubic(t);
+
+      // Rotation fluide de la roue
+      const currentW = wStart + (wEnd - wStart) * e;
+      canvasEl.style.transform = `rotate(${currentW}deg)`;
+
+      // Calcul de la Bille
+      let currentB = bStart + (bEnd - bStart) * e;
+      let currentRadius = 0;
+      let jitter = 0;
+
+      // Dès que t > 0.4, la bille commence à tomber vers le centre et sautille
+      if (t > 0.4) {
+          const dropT = (t - 0.4) / 0.6; // Scale de 0 à 1 pour la chute
+          
+          // La chute plonge vers l'intérieur de la roue (75px vers le centre)
+          currentRadius = dropT * 75;
+
+          // Création des rebonds (bounces) physiques
+          const bounceHeight = 25 * Math.pow(1 - dropT, 1.5); // Rebond de moins en moins haut
+          const bounce = Math.abs(Math.sin(dropT * Math.PI * 6)) * bounceHeight; // 6 rebonds
+          currentRadius -= bounce;
+
+          // Déviation de la bille qui "cogne" et est décalée
+          const deviation = Math.sin(dropT * Math.PI * 4) * 40 * Math.pow(1 - dropT, 2);
+          currentB += deviation;
+
+          // Secousses au moment des impacts
+          if (Math.abs(Math.sin(dropT * Math.PI * 6)) < 0.2) {
+              jitter = (Math.random() - 0.5) * 5;
+          }
+      } else {
+          // Au début, elle glisse lentement vers l'intérieur
+          currentRadius = t * 5; 
+      }
+
+      ballTrack.style.transform = `rotate(${currentB + jitter}deg)`;
+      ball.style.transform = `translateY(${currentRadius}px)`;
+
+      if (t < 1) {
+          animId = requestAnimationFrame(loop); // <-- C'ÉTAIT LÀ LA CORRECTION
+      } else {
+          // Fin précise sur la bonne case
+          canvasEl.style.transform = `rotate(${wEnd}deg)`;
+          ballTrack.style.transform = `rotate(${bEnd}deg)`;
+          ball.style.transform = `translateY(75px)`;
+      }
+  }
+  
+  animId = requestAnimationFrame(loop); // <-- ET ICI (passer 'loop' au lieu de 'startTime')
+}
+
+let prevChips = {}, state = null, ws = null, lastJackpotId = null;
+
+function triggerJackpot() {
+  for(let i=0; i<100; i++) {
+    const coin = document.createElement('div'); coin.className = 'jackpot-coin';
+    coin.style.left = Math.random() * 100 + 'vw';
+    coin.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    coin.style.animationDelay = (Math.random() * 0.5) + 's';
+    document.body.appendChild(coin);
+    setTimeout(() => coin.remove(), 5000);
+  }
+}
+
+function connect(){
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host);
+  ws.onopen = () => { ws.send(JSON.stringify({ type:'display-hello' })); document.getElementById('connect-url').textContent = location.origin; };
+  ws.onclose = () => setTimeout(connect, 1200);
+  ws.onmessage = e => { const msg = JSON.parse(e.data); if (msg.type === 'state') applyState(msg); if (msg.type === 'spin-start') spinTo(msg.winner); };
+}
+
+setInterval(() => {
+  const timerEl = document.getElementById('main-timer');
+  if (state && state.phase === 'betting') {
+    if (state.mode === 'real') {
+       timerEl.textContent = 'ROULETTE RÉELLE';
+       timerEl.classList.remove('urgent');
+    } else {
+       const left = Math.max(0, Math.ceil((state.spinDeadline - Date.now()) / 1000));
+       timerEl.textContent = '00:' + left.toString().padStart(2, '0');
+       if (left <= 5) timerEl.classList.add('urgent'); else timerEl.classList.remove('urgent');
+       if (left === 0) timerEl.textContent = 'TIRAGE...';
+    }
+  } else {
+    timerEl.textContent = 'EN ATTENTE'; timerEl.classList.remove('urgent');
+  }
+}, 500);
+
+function applyState(s){
+  state = s;
+  document.getElementById('stage').className = 'stage ' + s.phase;
+  document.querySelectorAll('.t-cell').forEach(cell => cell.classList.remove('winner'));
+
+  if (s.phase === 'payout' && s.lastResult) {
+    document.getElementById('result-big').textContent = s.lastResult.number;
+    document.getElementById('result-big').className = 'result-big ' + s.lastResult.color;
+    document.getElementById('result-label').textContent = (s.lastResult.color === 'red' ? 'ROUGE' : s.lastResult.color === 'black' ? 'NOIR' : 'VERT') + ' · TOUR TERMINÉ';
+    document.getElementById('result-overlay').classList.add('show');
+    
+    // GESTION DES ILLUMINATIONS
+    const n = s.lastResult.number, c = s.lastResult.color, winCells = [document.querySelector(`.t-cell[data-num="${n}"]`)];
+    if (n !== 0) {
+        if (c === 'red') winCells.push(document.querySelector(`.t-cell[data-type="red"]`));
+        if (c === 'black') winCells.push(document.querySelector(`.t-cell[data-type="black"]`));
+        if (n % 2 === 0) winCells.push(document.querySelector(`.t-cell[data-type="even"]`));
+        if (n % 2 === 1) winCells.push(document.querySelector(`.t-cell[data-type="odd"]`));
+        if (n <= 18) winCells.push(document.querySelector(`.t-cell[data-type="low"]`));
+        if (n >= 19) winCells.push(document.querySelector(`.t-cell[data-type="high"]`));
+        if (n <= 12) winCells.push(document.querySelector(`.t-cell[data-type="dozen1"]`));
+        else if (n <= 24) winCells.push(document.querySelector(`.t-cell[data-type="dozen2"]`));
+        else winCells.push(document.querySelector(`.t-cell[data-type="dozen3"]`));
+        if (n % 3 === 1) winCells.push(document.querySelector(`.t-cell[data-type="col1"]`));
+        if (n % 3 === 2) winCells.push(document.querySelector(`.t-cell[data-type="col2"]`));
+        if (n % 3 === 0) winCells.push(document.querySelector(`.t-cell[data-type="col3"]`));
+    }
+    winCells.forEach(cell => { if (cell) cell.classList.add('winner'); });
+
+    if (s.spinId !== lastJackpotId) {
+      lastJackpotId = s.spinId; let isJackpot = false;
+      Object.keys(s.players).forEach(id => {
+         const current = s.players[id].chips;
+         if (prevChips[id] !== undefined && (current - prevChips[id]) >= 1000) isJackpot = true;
+      });
+      if (isJackpot) triggerJackpot();
+    }
+
+  } else if (s.phase === 'betting') {
+    document.getElementById('result-overlay').classList.remove('show');
+  }
+
+  if (s.stats) {
+     document.getElementById('hot-nums').innerHTML = s.stats.hot.length ? s.stats.hot.map(r => `<div class="hist-num ${r.color}">${r.num}</div>`).join('') : '<div style="color:var(--ink-dim);font-size:10px;margin-top:6px;">AUCUN</div>';
+     document.getElementById('cold-nums').innerHTML = s.stats.cold.length ? s.stats.cold.map(r => `<div class="hist-num ${r.color}">${r.num}</div>`).join('') : '<div style="color:var(--ink-dim);font-size:10px;margin-top:6px;">AUCUN</div>';
+  }
+
+  const list = document.getElementById('players-list');
+  const ids = Object.keys(s.players);
+  if (ids.length === 0) { list.innerHTML = '<div style="color:var(--ink-dim);font-style:italic;text-align:center;padding:20px 0">En attente des invités…</div>'; } 
+  else {
+    ids.forEach(id => {
+      const current = s.players[id].chips;
+      if (s.phase === 'payout' && prevChips[id] !== undefined) s.players[id].delta = current - prevChips[id];
+      if (s.phase !== 'payout') prevChips[id] = current;
+    });
+
+    const sorted = ids.map(id => ({ id, ...s.players[id], bets: (s.bets[id]||[]).length, wagered: (s.bets[id]||[]).reduce((a,b)=>a+b.amount,0) })).sort((a,b) => b.chips - a.chips);
+    list.innerHTML = sorted.map(p => {
+      let deltaHtml = '';
+      if (s.phase === 'payout' && p.delta !== undefined) {
+         if (p.delta > 0) deltaHtml = `<span class="player-delta win">+${p.delta}</span>`;
+         else if (p.delta <= 0 && p.wagered > 0) deltaHtml = `<span class="player-delta lose">-${p.wagered}</span>`;
+      }
+      const readyMark = (s.phase === 'betting' && p.ready && s.mode === 'virtual') ? ' ✅' : '';
+      const avatarStyle = p.avatar ? `background-image:url(${p.avatar}); background-color:transparent;` : `background:${p.color};`;
+      const avatarText = p.avatar ? '' : (p.name[0] || '?').toUpperCase();
+
+      return `<div class="player-row ${p.chips === sorted[0].chips && ids.length > 1 ? 'leader' : ''}">
+        <span class="player-avatar" style="${avatarStyle}">${avatarText}</span>
+        <div style="flex:1;min-width:0;margin-left:12px;"><div class="player-name">${String(p.name).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}${readyMark}</div>
+        ${p.bets > 0 ? `<div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-dim);margin-top:2px">${p.bets} MISE${p.bets>1?'S':''} · ${p.wagered} MISÉ</div>` : ''}</div>
+        <div class="player-chips">${p.chips.toLocaleString()}${deltaHtml}</div></div>`;
+    }).join('');
+  }
+  document.getElementById('history').innerHTML = (s.history || []).slice().reverse().map(r => `<div class="hist-num ${r.color}">${r.number}</div>`).join('');
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panneau Maître du Jeu</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;800&display=swap" rel="stylesheet">
+<style>
+  body { background:#0a0a0f; color:#f5ead0; font-family:"JetBrains Mono",monospace; padding:20px; margin:0; }
+  h1 { color:#f0cc5a; text-transform:uppercase; font-size:24px; border-bottom:1px solid #f0cc5a; padding-bottom:10px; }
+  .box { background:#141019; border:1px solid rgba(212,175,55,.25); padding:15px; border-radius:8px; margin-bottom:20px; }
+  button { background:#3a2f45; color:#fff; border:none; padding:8px 12px; border-radius:4px; font-family:"JetBrains Mono"; cursor:pointer; margin-right:5px; margin-top:5px; font-weight:bold;}
+  button:active { filter:brightness(1.2); }
+  .btn-force { background:#f0cc5a; color:#000; width:100%; padding:15px; font-size:18px; margin-bottom:20px; }
+  .btn-kick { background:#b6122a; }
+  .btn-money { background:#0e6b3a; }
+  .player-row { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #333; padding:10px 0; flex-wrap:wrap;}
+  
+  /* Clavier pour la roulette réelle */
+  .numpad { display:grid; grid-template-columns:repeat(6, 1fr); gap:5px; margin-top:10px; }
+  .num-btn { background:#2a2530; border:1px solid rgba(212,175,55,.3); padding:15px 0; font-size:18px; border-radius:6px; }
+  .num-btn.red { background:#b6122a; }
+  .num-btn.green { background:#0e6b3a; grid-column: span 6; }
+</style>
+</head>
+<body>
+
+<h1>Panneau Admin (Secret)</h1>
+
+<div class="box">
+  <h2 style="font-size:16px; color:#f0cc5a; margin-top:0;">⚙️ MODE DE JEU</h2>
+  <select id="mode-select" onchange="ws.send(JSON.stringify({type:'admin-toggle-mode', mode: this.value}))" style="width:100%; padding:10px; font-size:16px; background:#000; color:#fff; border:1px solid #f0cc5a; border-radius:6px; outline:none;">
+    <option value="virtual">Virtuel (Auto-Spin & Timer)</option>
+    <option value="real">Roulette Réelle (Saisie Manuelle)</option>
+  </select>
+</div>
+
+<div id="virtual-controls">
+  <button class="btn-force" onclick="ws.send(JSON.stringify({type:'force-spin'}))">🏁 FORCER LE TIRAGE (Virtuel)</button>
+</div>
+
+<div id="real-controls" class="box" style="display:none; border-color:#f0cc5a;">
+  <h2 style="font-size:16px; color:#f0cc5a; margin-top:0;">🎯 SAISIR LE RÉSULTAT (Réel)</h2>
+  <p style="font-size:12px; color:#a99e86; margin:0 0 10px 0;">Tapez le numéro sorti sur la vraie roulette :</p>
+  <div class="numpad" id="admin-numpad"></div>
+</div>
+
+<div class="box">
+  <h2 style="font-size:16px; color:#a99e86; margin-top:0;">ÉTAT ACTUEL</h2>
+  <div id="status">Phase: <span id="st-phase" style="color:#f0cc5a">-</span> | Timer: <span id="st-time">-</span></div>
+</div>
+
+<div class="box" id="players-container">
+  <h2 style="font-size:16px; color:#a99e86; margin-top:0;">JOUEURS</h2>
+  <div id="players"></div>
+</div>
+
+<script>
+// Génération du pavé numérique
+const RED_NUMBERS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const numpad = document.getElementById('admin-numpad');
+numpad.innerHTML += `<button class="num-btn green" onclick="submitReal(0)">0</button>`;
+for (let i = 1; i <= 36; i++) {
+  const c = RED_NUMBERS.has(i) ? 'red' : '';
+  numpad.innerHTML += `<button class="num-btn ${c}" onclick="submitReal(${i})">${i}</button>`;
+}
+
+function submitReal(num) {
+  if (confirm(`Le numéro gagnant est bien le ${num} ?`)) {
+    ws.send(JSON.stringify({type: 'admin-submit-result', winner: num}));
+  }
+}
+
+let ws, state = null;
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host);
+  ws.onopen = () => { ws.send(JSON.stringify({ type:'admin-hello' })); };
+  ws.onclose = () => setTimeout(connect, 1200);
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'state') {
+        state = msg;
+        document.getElementById('st-phase').textContent = msg.phase.toUpperCase();
+        document.getElementById('mode-select').value = msg.mode;
+        
+        if (msg.mode === 'real') {
+            document.getElementById('real-controls').style.display = 'block';
+            document.getElementById('virtual-controls').style.display = 'none';
+        } else {
+            document.getElementById('real-controls').style.display = 'none';
+            document.getElementById('virtual-controls').style.display = 'block';
+        }
+        
+        const list = document.getElementById('players');
+        const ids = Object.keys(msg.players);
+        if (ids.length === 0) list.innerHTML = 'Aucun joueur';
+        else {
+            list.innerHTML = ids.map(id => `
+                <div class="player-row">
+                    <div>
+                        <strong>${msg.players[id].name}</strong> ${msg.players[id].ready ? '✅' : ''}<br>
+                    </div>
+                    <div style="display:flex; align-items:center;">
+                        <input type="number" id="admin-chips-${id}" value="${msg.players[id].chips}" style="width:70px; background:#000; color:#fff; border:1px solid #333; padding:8px; margin-right:5px;">
+                        <button class="btn-money" onclick="ws.send(JSON.stringify({type:'admin-set-chips', target:'${id}', amount: document.getElementById('admin-chips-${id}').value}))">OK</button>
+                        <button class="btn-kick" onclick="if(confirm('Expulser ?')) ws.send(JSON.stringify({type:'admin-kick', target:'${id}'}))">Exclure</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+  };
+}
+connect();
+
+setInterval(() => {
+  if (state && state.phase === 'betting') {
+    if (state.mode === 'real') {
+      document.getElementById('st-time').textContent = 'Mode Réel (Attente Admin)';
+    } else {
+      document.getElementById('st-time').textContent = Math.max(0, Math.ceil((state.spinDeadline - Date.now()) / 1000)) + 's';
+    }
+  } else {
+    document.getElementById('st-time').textContent = '-';
+  }
+}, 500);
+</script>
+</body>
+</html>

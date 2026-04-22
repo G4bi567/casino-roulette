@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0a0f">
+<title>Soirée Casino</title>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,700;0,900;1,700&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{ --bg:#0a0a0f; --bg-2:#141019; --ink:#f5ead0; --ink-dim:#a99e86; --gold:#d4af37; --gold-bright:#f0cc5a; --line:rgba(212,175,55,.25); }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Bodoni Moda",serif;overscroll-behavior:none;height:100%;overflow:hidden;}
+
+header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; background:rgba(0,0,0,0.4); border-bottom:1px solid var(--line); position: relative; z-index: 50; }
+.header-info { display:flex; flex-direction:column; margin-left: 10px; }
+
+/* STYLE DE L'AVATAR CLIQUABLE (PHOTO) */
+.me { display: flex; align-items: center; }
+.avatar-wrap { position: relative; cursor: pointer; }
+.avatar {
+  width:46px; height:46px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  color:#10070a; font-weight:900; font-family:"JetBrains Mono",monospace; font-size:20px;
+  box-shadow:inset 0 -4px 10px rgba(0,0,0,.3), 0 0 0 2px rgba(255,255,255,.08);
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+.avatar-hint {
+  position: absolute; bottom: -2px; right: -4px;
+  background: var(--gold); color: #000; font-size: 10px;
+  border-radius: 50%; width: 20px; height: 20px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.my-name { font-weight:700; font-size:16px; color:var(--gold-bright); }
+.chips-display { font-family:"JetBrains Mono",monospace; font-weight:800; font-size:18px; color:#fff; }
+.total-bet-display { font-family:"JetBrains Mono",monospace; font-size:10px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:0.1em;}
+
+.timer-badge { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 800; color: var(--gold-bright); background: rgba(0,0,0,0.6); border: 1px solid var(--gold); padding: 4px 10px; border-radius: 6px; }
+.timer-badge.urgent { color: #ff6170; border-color: #ff6170; animation: pulse 1s infinite; }
+@keyframes pulse { 50% { opacity: 0.5; } }
+
+.board-container { height:calc(100% - 70px); overflow-y:auto; padding:10px 24px 200px 24px; position: relative; z-index: 10;}
+.mat-num { position: relative; display: flex; align-items: center; justify-content: center; font-family: "JetBrains Mono", monospace; font-weight: 800; font-size: 16px; color: #fff; cursor: pointer; user-select: none; border: 1px solid rgba(255,255,255,0.15); transition: all 0.3s; }
+.btn-green { background: #0e6b3a; } .btn-red { background: #b6122a; } .btn-black { background: #1a1420; }
+.btn-outside { background: transparent; border: 1px solid var(--gold); color: var(--gold); font-family: "Bodoni Moda", serif; font-style: italic; }
+.btn-outside:active, .mat-num:active { filter: brightness(1.2); }
+.mat-num.winner { box-shadow: 0 0 25px var(--gold-bright), inset 0 0 10px rgba(255,255,255,0.6); border: 2px solid var(--gold-bright); transform: scale(1.08); z-index: 50; color: var(--gold-bright); text-shadow: 0 0 10px #000; }
+.mat-overlay { position: absolute; display: flex; align-items: center; justify-content: center; z-index: 10; pointer-events: auto; cursor: pointer; }
+.mat-overlay:active { background: rgba(255, 255, 255, 0.2); border-radius: 50%; }
+.chip-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--gold-bright); color: #000; width: 22px; height: 22px; border-radius: 50%; font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.6); pointer-events: none; z-index: 20; }
+
+.bottom-console { position:fixed; left:0; right:0; bottom:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(10,10,15,.95),rgba(10,10,15,1)); border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px; z-index:1000; box-shadow: 0 -10px 30px rgba(0,0,0,0.8); }
+.denoms { display:flex; justify-content:space-between; gap:6px; }
+.denom { position:relative; width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; font-weight:800; font-size:14px; color:#fff; cursor:pointer; border:none; box-shadow:inset 0 -5px 10px rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.4); transition:transform .1s; }
+.denom.selected{outline:3px solid var(--gold-bright);outline-offset:2px}
+.d-1{background:radial-gradient(circle at 30% 30%, #ffffff, #d5d2c6); color:#000;} .d-5{background:radial-gradient(circle at 30% 30%, #ff6170, #a20f24);} .d-10{background:radial-gradient(circle at 30% 30%, #3b8bff, #0a3a8c);} .d-25{background:radial-gradient(circle at 30% 30%, #2fd490, #08613a);} .d-100{background:radial-gradient(circle at 30% 30%, #4a4a52, #0b0b10);}
+
+.action-row { display:flex; gap:8px; }
+.btn { flex:1; font-family:"JetBrains Mono",monospace; font-weight:800; font-size:12px; letter-spacing:.05em; text-transform:uppercase; padding:14px 6px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer;}
+.btn.primary { background:linear-gradient(180deg,var(--gold-bright),var(--gold)); color:#201703; border-color:transparent; }
+.btn.danger { color: #ffb3bf; border-color: rgba(216,33,60,.4); }
+.btn.ready { background:#4d8bff; color:#fff; border-color:transparent; }
+.btn:active{ transform:scale(0.97); }
+.btn:disabled{opacity:.4;}
+
+.join-wrap{ position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;}
+.join-wrap h1{font-size:40px;background:linear-gradient(180deg,var(--gold-bright),var(--gold) 55%,#9c7f22);-webkit-background-clip:text;color:transparent;margin-bottom:20px;}
+.join-wrap input{font-family:"Bodoni Moda",serif;font-size:20px;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:14px;text-align:center;width:100%;margin-bottom:12px;outline:none;}
+.join-wrap .btn{ background:linear-gradient(180deg,var(--gold-bright),var(--gold)); color:#201703; border-color:transparent;}
+
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(5px); display:flex; align-items:center; justify-content:center; z-index:2000; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+.modal-overlay.show { opacity:1; pointer-events:auto; }
+.modal-content { background:var(--bg-2); border:1px solid var(--gold); border-radius:16px; padding:30px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.8); min-width:280px; transform:scale(0.9); transition:transform 0.3s cubic-bezier(.2,.9,.3,1.3); }
+.modal-overlay.show .modal-content { transform:scale(1); }
+.modal-num { display:inline-flex; align-items:center; justify-content:center; width:80px; height:80px; border-radius:50%; font-size:40px; font-weight:900; margin-bottom:10px; }
+.modal-title { font-size:24px; font-style:italic; margin-bottom:5px; }
+.modal-payout { font-family:"JetBrains Mono",monospace; font-size:20px; font-weight:800; color:var(--gold-bright); }
+.modal-close { margin-top:20px; background:transparent; color:var(--ink-dim); border:1px solid var(--line); padding:8px 16px; border-radius:6px; font-family:"JetBrains Mono",monospace; }
+</style>
+</head>
+<body>
+
+<section id="join" class="join-wrap">
+  <h1>Maison<br>de la Roue</h1>
+  <input id="name-input" placeholder="Votre nom" maxlength="20" autocomplete="off">
+  <input id="chips-input" type="number" placeholder="Montant de départ (ex: 500)" autocomplete="off">
+  <button id="join-btn" class="btn" style="width:100%;padding:16px;font-size:16px;margin-top:10px;">Entrer à la table</button>
+  <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ink-dim);margin-top:20px" id="conn-text">CONNEXION...</div>
+</section>
+
+<section id="game" style="display:none;height:100%;">
+  <header>
+    <div class="me">
+        <div class="avatar-wrap" id="avatar-btn">
+            <div class="avatar" id="my-avatar">?</div>
+            <div class="avatar-hint">📷</div>
+        </div>
+        <input type="file" id="camera-input" accept="image/*" capture="user" style="display:none">
+        
+        <div class="header-info">
+          <div class="my-name" id="my-name">Joueur</div>
+          <div class="chips-display">Solde: <span id="my-chips" style="color:var(--gold-bright)">0</span></div>
+          <div class="total-bet-display">Mise totale: <span id="my-total-bet">0</span></div>
+        </div>
+    </div>
+    <div class="timer-badge" id="phone-timer">--:--</div>
+  </header>
+
+  <div class="board-container">
+    <div id="mat-zero" class="mat-num btn-green" data-type="straight" data-val="0" style="width: 100%; height: 46px; margin-bottom: 2px;">0</div>
+    <div style="position: relative; margin-bottom: 2px;">
+       <div id="mat-main" style="display: grid; grid-template-columns: 1fr 1fr 1fr; grid-auto-rows: 46px; gap: 0;"></div>
+       <div id="mat-overlays" style="position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></div>
+    </div>
+    <div id="mat-cols" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0; margin-bottom: 10px;">
+       <div class="mat-num btn-outside" data-type="col1" style="height:40px; font-size:12px;">Col 1</div>
+       <div class="mat-num btn-outside" data-type="col2" style="height:40px; font-size:12px;">Col 2</div>
+       <div class="mat-num btn-outside" data-type="col3" style="height:40px; font-size:12px;">Col 3</div>
+    </div>
+    <div class="dozens" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; margin-bottom: 4px;">
+        <div class="mat-num btn-outside" data-type="dozen1" style="height:40px; font-size:12px;">1ère 12</div>
+        <div class="mat-num btn-outside" data-type="dozen2" style="height:40px; font-size:12px;">2ème 12</div>
+        <div class="mat-num btn-outside" data-type="dozen3" style="height:40px; font-size:12px;">3ème 12</div>
+    </div>
+    <div class="halves" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 40px;">
+        <div class="mat-num btn-outside" data-type="low" style="height:40px;">1-18</div>
+        <div class="mat-num btn-outside" data-type="high" style="height:40px;">19-36</div>
+        <div class="mat-num btn-outside" data-type="even" style="height:40px;">Pair</div>
+        <div class="mat-num btn-outside" data-type="odd" style="height:40px;">Impair</div>
+        <div class="mat-num btn-red" data-type="red" style="height:40px;">Rouge</div>
+        <div class="mat-num btn-black" data-type="black" style="height:40px;">Noir</div>
+    </div>
+  </div>
+
+  <div class="bottom-console">
+    <div class="denoms" id="denoms">
+      <button class="denom d-1" data-val="1">1</button>
+      <button class="denom d-5" data-val="5">5</button>
+      <button class="denom d-10 selected" data-val="10">10</button>
+      <button class="denom d-25" data-val="25">25</button>
+      <button class="denom d-100" data-val="100">100</button>
+    </div>
+    <div class="action-row">
+      <button class="btn danger" id="clear-btn" style="flex:0.6;">Effacer</button>
+      <button class="btn primary" id="ready-btn" style="flex:1;">Prêt</button>
+    </div>
+  </div>
+</section>
+
+<div class="modal-overlay" id="result-modal">
+  <div class="modal-content">
+    <div class="modal-num" id="rm-num">0</div>
+    <div class="modal-title" id="rm-title">Résultat</div>
+    <div class="modal-payout" id="rm-amount">--</div>
+    <button class="modal-close" onclick="document.getElementById('result-modal').classList.remove('show')">Fermer</button>
+  </div>
+</div>
+
+<script>
+const $  = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+let myId = localStorage.getItem('casino_id') || null;
+let myName = localStorage.getItem('casino_name') || '';
+let myAvatar = localStorage.getItem('casino_avatar') || null;
+let state = null, ws = null, selectedChip = 10;
+let amIReady = false;
+
+const RED_NUMBERS = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+const colorOf = n => n === 0 ? 'green' : RED_NUMBERS.has(n) ? 'red' : 'black';
+
+function buildGrid() {
+    const matMain = $('#mat-main'); const overlays = $('#mat-overlays'); let html = '';
+    for(let i=1; i<=36; i++) {
+        const c = colorOf(i), bg = c==='red'?'btn-red':c==='black'?'btn-black':'btn-green';
+        html += `<div class="mat-num ${bg}" data-type="straight" data-val="${i}">${i}</div>`;
+    }
+    matMain.innerHTML = html;
+
+    let ovHtml = ''; const addOv = (type, val, style) => { ovHtml += `<div class="mat-overlay" data-type="${type}" data-val="${JSON.stringify(val).replace(/\s/g,'')}" style="${style}"></div>`; };
+    for(let r=0; r<12; r++) for(let c=1; c<3; c++) addOv('split', [r*3+c, r*3+c+1], `top:${r*46}px; left:calc(${c*33.333}% - 14px); width:28px; height:46px;`);
+    for(let r=1; r<12; r++) for(let c=0; c<3; c++) addOv('split', [(r-1)*3+c+1, r*3+c+1], `top:${r*46 - 14}px; left:${c*33.333}%; width:33.333%; height:28px;`);
+    for(let r=1; r<12; r++) for(let c=1; c<3; c++) addOv('corner', [(r-1)*3+c, (r-1)*3+c+1, r*3+c, r*3+c+1], `top:${r*46 - 14}px; left:calc(${c*33.333}% - 14px); width:28px; height:28px;`);
+    for(let r=0; r<12; r++) addOv('street', [r*3+1, r*3+2, r*3+3], `top:${r*46}px; left:-14px; width:28px; height:46px;`);
+    for(let r=1; r<12; r++) addOv('sixain', [(r-1)*3+1, (r-1)*3+2, (r-1)*3+3, r*3+1, r*3+2, r*3+3], `top:${r*46-14}px; left:-14px; width:28px; height:28px;`);
+    addOv('split', [0,1], `top:-14px; left:0; width:33.333%; height:28px;`); addOv('split', [0,2], `top:-14px; left:33.333%; width:33.333%; height:28px;`); addOv('split', [0,3], `top:-14px; left:66.666%; width:33.333%; height:28px;`);
+    addOv('basket', [0,1,2], `top:-14px; left:calc(33.333% - 14px); width:28px; height:28px;`); addOv('basket', [0,2,3], `top:-14px; left:calc(66.666% - 14px); width:28px; height:28px;`); addOv('firstfour', [0,1,2,3], `top:-14px; left:-14px; width:28px; height:28px;`);
+    overlays.innerHTML = ovHtml;
+}
+buildGrid();
+
+$('#game').addEventListener('click', e => {
+   const btn = e.target.closest('.mat-num, .mat-overlay'); if (!btn) return;
+   const type = btn.dataset.type; let val = btn.dataset.val;
+   if (val) { if (val.startsWith('[')) val = JSON.parse(val); else val = Number(val); } else val = null;
+   placeBet(type, val);
+});
+
+$('#avatar-btn').addEventListener('click', () => { $('#camera-input').click(); });
+
+$('#camera-input').addEventListener('change', e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+            const cvs = document.createElement('canvas'); const ctx = cvs.getContext('2d');
+            const size = 120; cvs.width = size; cvs.height = size;
+            const minSide = Math.min(img.width, img.height), sx = (img.width - minSide) / 2, sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            myAvatar = cvs.toDataURL('image/jpeg', 0.8);
+            localStorage.setItem('casino_avatar', myAvatar);
+            if(ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type:'update-avatar', avatar: myAvatar }));
+            $('#my-avatar').style.backgroundImage = `url(${myAvatar})`; $('#my-avatar').textContent = '';
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+});
+
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss' : 'ws') + '://' + location.host);
+  ws.onopen = () => { $('#conn-text').textContent = 'CONNECTÉ'; if (myId && myName) { ws.send(JSON.stringify({ type:'hello', id: myId, name: myName, avatar: myAvatar })); showGame(); } };
+  ws.onclose = () => { $('#conn-text').textContent = 'RECONNEXION...'; setTimeout(connect, 1200); };
+  ws.onmessage = e => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'welcome') { myId = msg.id; localStorage.setItem('casino_id', myId); localStorage.setItem('casino_name', myName); }
+    if (msg.type === 'state') applyState(msg);
+    if (msg.type === 'spin-end') showResult(msg.result);
+  };
+}
+
+setInterval(() => {
+  const timerEl = document.getElementById('phone-timer');
+  if (state && state.phase === 'betting') {
+    if (state.mode === 'real') {
+       timerEl.textContent = 'ATTENTE...';
+       timerEl.classList.remove('urgent');
+    } else {
+       const left = Math.max(0, Math.ceil((state.spinDeadline - Date.now()) / 1000));
+       timerEl.textContent = left + 's';
+       if (left <= 5) timerEl.classList.add('urgent'); else timerEl.classList.remove('urgent');
+       if (left === 0) timerEl.textContent = 'TIRAGE';
+    }
+  } else {
+    timerEl.textContent = 'FINI'; timerEl.classList.remove('urgent');
+  }
+}, 500);
+
+$('#join-btn').addEventListener('click', () => {
+  const v = $('#name-input').value.trim(); if (!v) return;
+  myName = v; localStorage.setItem('casino_name', myName); 
+  const chips = $('#chips-input').value;
+  ws.send(JSON.stringify({ type:'hello', id: myId, name: myName, chips: chips, avatar: myAvatar })); 
+  showGame();
+});
+
+function showGame() { $('#join').style.display = 'none'; $('#game').style.display = 'block'; }
+
+$$('.denom').forEach(el => el.addEventListener('click', () => { selectedChip = Number(el.dataset.val); $$('.denom').forEach(x => x.classList.remove('selected')); el.classList.add('selected'); }));
+
+function placeBet(type, value){
+  if (!state || state.phase !== 'betting') return;
+  const me = state.players[myId]; if (selectedChip > me.chips) return;
+  ws.send(JSON.stringify({ type:'place-bet', betType: type, value, amount: selectedChip })); navigator.vibrate && navigator.vibrate(10);
+  if (amIReady) { amIReady = false; ws.send(JSON.stringify({type: 'toggle-ready', ready: false})); }
+}
+
+$('#clear-btn').addEventListener('click', () => { 
+  ws.send(JSON.stringify({ type:'clear-bets' })); 
+  if (amIReady) { amIReady = false; ws.send(JSON.stringify({type: 'toggle-ready', ready: false})); }
+});
+
+$('#ready-btn').addEventListener('click', () => {
+  if (!state) return;
+  if (state.phase === 'payout') { ws.send(JSON.stringify({ type:'new-round' })); return; }
+  if (state.phase !== 'betting') return;
+  amIReady = !amIReady;
+  ws.send(JSON.stringify({type: 'toggle-ready', ready: amIReady}));
+});
+
+function applyState(s){
+  state = s; const me = s.players[myId]; if (!me) return;
+  $('#my-name').textContent = me.name; $('#my-chips').textContent = me.chips;
+
+  if(me.avatar) { $('#my-avatar').style.backgroundImage = `url(${me.avatar})`; $('#my-avatar').textContent = ''; } 
+  else { $('#my-avatar').style.backgroundImage = 'none'; $('#my-avatar').style.background = me.color; $('#my-avatar').textContent = (me.name[0] || '?').toUpperCase(); }
+
+  const myBets = s.bets[myId] || [], totalWagered = myBets.reduce((sum, b) => sum + b.amount, 0);
+  $('#my-total-bet').textContent = totalWagered;
+
+  const rb = $('#ready-btn');
+  if (s.phase === 'betting') {
+     amIReady = me.ready;
+     const readyCount = Object.values(s.players).filter(p => p.ready).length;
+     const totalPlayers = Object.keys(s.players).length;
+     rb.textContent = amIReady ? `Attente (${readyCount}/${totalPlayers})` : `Prêt ✅`;
+     rb.className = amIReady ? 'btn ready' : 'btn primary';
+     rb.disabled = false;
+     $$('.mat-num').forEach(el => el.classList.remove('winner'));
+  } else if (s.phase === 'spinning') { 
+     rb.textContent = '...'; rb.className = 'btn'; rb.disabled = true; 
+  } else { 
+     rb.textContent = 'Nouveau Tour'; rb.className = 'btn primary'; rb.disabled = false; 
+  }
+  updateBoardVisuals(myBets);
+}
+
+function updateBoardVisuals(myBets) {
+  $$('.chip-badge').forEach(b => b.remove()); const agg = {};
+  myBets.forEach(b => { const key = b.type + ':' + JSON.stringify(b.value); agg[key] = (agg[key] || 0) + b.amount; });
+  Object.keys(agg).forEach(key => {
+    const [type, valStr] = key.split(':'); let btn;
+    if (type === 'straight') btn = document.querySelector(`.mat-num[data-type="straight"][data-val="${valStr}"]`);
+    else if (['split', 'street', 'corner', 'sixain', 'basket', 'firstfour'].includes(type)) btn = document.querySelector(`.mat-overlay[data-type="${type}"][data-val='${valStr.replace(/\s/g,'')}']`);
+    else btn = document.querySelector(`.mat-num[data-type="${type}"]`);
+    if (btn) { const badge = document.createElement('div'); badge.className = 'chip-badge'; badge.textContent = agg[key] >= 1000 ? (agg[key]/1000).toFixed(1)+'k' : agg[key]; btn.appendChild(badge); }
+  });
+}
+
+function payoutMultiplier(bet, n) {
+  const c = colorOf(n), v = bet.value;
+  switch (bet.type) {
+    case 'straight': return n === v ? 36 : 0; case 'split': return (Array.isArray(v) && v.includes(n)) ? 18 : 0; case 'street': return (Array.isArray(v) && v.includes(n)) ? 12 : 0; case 'corner': return (Array.isArray(v) && v.includes(n)) ? 9 : 0; case 'basket': return (Array.isArray(v) && v.includes(n)) ? 12 : 0; case 'firstfour': return (Array.isArray(v) && v.includes(n)) ? 9 : 0; case 'sixain': return (Array.isArray(v) && v.includes(n)) ? 6 : 0;
+    case 'red': return c === 'red' ? 2 : 0; case 'black': return c === 'black' ? 2 : 0; case 'even': return n !== 0 && n % 2 === 0 ? 2 : 0; case 'odd': return n !== 0 && n % 2 === 1 ? 2 : 0; case 'low': return n >= 1 && n <= 18 ? 2 : 0; case 'high': return n >= 19 && n <= 36 ? 2 : 0;
+    case 'dozen1': return n >= 1 && n <= 12 ? 3 : 0; case 'dozen2': return n >= 13 && n <= 24 ? 3 : 0; case 'dozen3': return n >= 25 && n <= 36 ? 3 : 0; case 'col1': return n !== 0 && n % 3 === 1 ? 3 : 0; case 'col2': return n !== 0 && n % 3 === 2 ? 3 : 0; case 'col3': return n !== 0 && n % 3 === 0 ? 3 : 0;
+    default: return 0;
+  }
+}
+
+function showResult(r) {
+  $$('.mat-num').forEach(el => el.classList.remove('winner'));
+  const n = r.number, c = r.color, winCells = [document.querySelector(`.mat-num[data-type="straight"][data-val="${n}"]`)];
+  if (n !== 0) {
+      if (c === 'red') winCells.push(document.querySelector(`.mat-num[data-type="red"]`)); if (c === 'black') winCells.push(document.querySelector(`.mat-num[data-type="black"]`));
+      if (n % 2 === 0) winCells.push(document.querySelector(`.mat-num[data-type="even"]`)); if (n % 2 === 1) winCells.push(document.querySelector(`.mat-num[data-type="odd"]`));
+      if (n <= 18) winCells.push(document.querySelector(`.mat-num[data-type="low"]`)); if (n >= 19) winCells.push(document.querySelector(`.mat-num[data-type="high"]`));
+      if (n <= 12) winCells.push(document.querySelector(`.mat-num[data-type="dozen1"]`)); else if (n <= 24) winCells.push(document.querySelector(`.mat-num[data-type="dozen2"]`)); else winCells.push(document.querySelector(`.mat-num[data-type="dozen3"]`));
+      if (n % 3 === 1) winCells.push(document.querySelector(`.mat-num[data-type="col1"]`)); if (n % 3 === 2) winCells.push(document.querySelector(`.mat-num[data-type="col2"]`)); if (n % 3 === 0) winCells.push(document.querySelector(`.mat-num[data-type="col3"]`));
+  }
+  winCells.forEach(cell => { if (cell) cell.classList.add('winner'); });
+
+  const myBets = state.bets[myId] || []; if (myBets.length === 0) return;
+  const totalWon = myBets.reduce((sum, b) => sum + (b.amount * payoutMultiplier(b, r.number)), 0);
+  
+  const mNum = $('#rm-num'); mNum.textContent = r.number; mNum.style.background = r.color === 'red' ? '#b6122a' : r.color === 'black' ? '#1a1420' : '#0e6b3a';
+  if (totalWon > 0) { $('#rm-title').textContent = "Vous avez gagné !"; $('#rm-title').style.color = "#8ef0b5"; $('#rm-amount').textContent = "+" + totalWon; $('#rm-amount').style.color = "#8ef0b5"; navigator.vibrate && navigator.vibrate([100, 50, 100, 50, 200]); } 
+  else { $('#rm-title').textContent = "Pas de chance"; $('#rm-title').style.color = "var(--ink-dim)"; $('#rm-amount').textContent = "0"; $('#rm-amount').style.color = "var(--ink-dim)"; navigator.vibrate && navigator.vibrate(300); }
+  $('#result-modal').classList.add('show');
+}
+connect();
+</script>
+</body>
+</html>
